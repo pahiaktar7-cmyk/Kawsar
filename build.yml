@@ -1,0 +1,25 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mc: ['1.20.1', '1.21.1']
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip source if it was uploaded as a zip
+        run: if [ -f aiplayer-src.zip ]; then unzip -o aiplayer-src.zip -x '.github/*'; fi
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.12'
+      - run: gradle build -Pmc=${{ matrix.mc }} --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aiplayer-${{ matrix.mc }}
+          path: build/libs/*.jar
